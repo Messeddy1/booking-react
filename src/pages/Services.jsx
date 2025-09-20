@@ -125,7 +125,7 @@ export default function CreateService() {
   };
 
   return (
-    <>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -210,14 +210,13 @@ export default function CreateService() {
                         title="Edit"
                       >
                         <BiPencil />
-
                       </button>
                       <button
                         onClick={() => deleteService(service.id)}
                         className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
                         title="Delete"
                       >
-                      <BiTrash />
+                        <BiTrash />
                       </button>
                     </div>
                   </td>
@@ -236,10 +235,13 @@ export default function CreateService() {
       {/* Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+          className="fixed inset-0  bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
           onClick={closeModal}
         >
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
+          <div
+            className="bg-white z-50 rounded-xl shadow-xl w-full max-w-md"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-xl font-semibold text-gray-900">
                 {editingService ? "Edit Service" : "Add New Service"}
@@ -303,7 +305,7 @@ export default function CreateService() {
                         onClick={() => toggleUser(u)}
                         className="text-red-500 font-bold"
                       >
-                     <TiDeleteOutline />
+                        <TiDeleteOutline />
                       </button>
                     </span>
                   ))}
@@ -328,6 +330,6 @@ export default function CreateService() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
