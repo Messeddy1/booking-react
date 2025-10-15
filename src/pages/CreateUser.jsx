@@ -1,44 +1,33 @@
 import { AiOutlineUserAdd } from "react-icons/ai";
 import { AiOutlineCloseCircle } from "react-icons/ai";
 
-import { BiTrash } from "react-icons/bi";
+import { BiRefresh, BiTrash } from "react-icons/bi";
 import { BiPencil } from "react-icons/bi";
 import { BiPhone } from "react-icons/bi";
 import { AiOutlineMail } from "react-icons/ai";
 import { AiOutlineContacts } from "react-icons/ai";
 import { MdOutlinePendingActions } from "react-icons/md";
 import { FaUserTie } from "react-icons/fa";
-
 import { AiOutlineUser } from "react-icons/ai";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaSearch } from "react-icons/fa";
-import { FiX } from "react-icons/fi";
+import { FiBriefcase, FiLoader, FiX } from "react-icons/fi";
+import { useApi } from "../context/UseApi";
 
 export default function CreateUser() {
-  const [users, setUsers] = useState([
-    {
-      id: 1,
-      name: "John Doe",
-      email: "john@example.com",
-      phone: "+1234567890",
-      role: "Admin",
-    },
-    {
-      id: 2,
-      name: "Jane Smith",
-      email: "jane@example.com",
-      phone: "+1234567891",
-      role: "User",
-    },
-    {
-      id: 3,
-      name: "Bob Johnson",
-      email: "bob@example.com",
-      phone: "+1234567892",
-      role: "User",
-      status: "Inactive",
-    },
-  ]);
+  const {
+    getAll,
+    loading,
+    token,
+    create,
+    update,
+    createLoading,
+    updateLoading,
+    error,
+    remove,
+  } = useApi();
+  const [users, setUsers] = useState([]);
+  const [services, setServices] = useState([]);
 
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -46,11 +35,23 @@ export default function CreateUser() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    phone: "",
-    role: "User",
+    role: "employee",
+    service_id: "",
   });
 
-  const roles = ["Admin", "User", "Manager"];
+  const roles = ["admin", "employee"];
+
+  const fetch = async () => {
+    if (token) {
+      const resp = await getAll("users");
+      if (resp) setUsers(resp);
+      const data = await getAll("services");
+      if (data) setServices(data);
+    }
+  };
+  useEffect(() => {
+    fetch();
+  }, []);
 
   const filteredUsers = users.filter(
     (user) =>
@@ -62,8 +63,8 @@ export default function CreateUser() {
     setFormData({
       name: "",
       email: "",
-      phone: "",
-      role: "User",
+      role: "employee",
+      service_id: "",
     });
     setEditingUser(null);
   };
@@ -83,26 +84,39 @@ export default function CreateUser() {
     resetForm();
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (editingUser) {
-      setUsers(
-        users.map((user) =>
-          user.id === editingUser.id
-            ? { ...formData, id: editingUser.id }
-            : user
-        )
-      );
-    } else {
-      const newUser = { ...formData, id: Date.now() };
-      setUsers([...users, newUser]);
+    try {
+      const newForm = new FormData();
+      newForm.append("name", formData.name);
+      newForm.append("email", formData.email);
+      newForm.append("role", formData.role);
+      newForm.append("service_id", formData.service_id);
+      let resp;
+      if (editingUser) {
+        newForm.append("_method", "PUT");
+        resp = await update("users", editingUser.id, newForm, token);
+      } else {
+        resp = await create("users", newForm, token);
+      }
+
+      if (resp) {
+        closeModal();
+        const data = await getAll("users");
+        if (data) setUsers(data);
+      }
+    } catch (error) {
+      console.error(error);
     }
-    closeModal();
   };
 
-  const deleteUser = (id) => {
+  const deleteUser = async (id) => {
     if (window.confirm("Are you sure you want to delete this user?")) {
-      setUsers(users.filter((user) => user.id !== id));
+      const resp = await remove("users", id, token);
+      if (resp) {
+        const data = await getAll("users");
+        if (data) setUsers(data);
+      }
     }
   };
 
@@ -142,7 +156,14 @@ export default function CreateUser() {
             <FiX size={20} />
           </div>
         </div>
-
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => fetch()}
+            className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+          >
+            {loading ? <BiRefresh /> : <BiRefresh />}
+          </button>
+        </div>
         {/* Add user button */}
         <button
           onClick={() => openModal()}
@@ -153,121 +174,136 @@ export default function CreateUser() {
         </button>
       </div>
 
-      {/* Users Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-100 border-b border-gray-200">
-              <tr>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900">
-                  <div className="flex items-center gap-2">
-                    <AiOutlineUser size={16} />
-                    User
-                  </div>
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900">
-                  <div className="flex items-center gap-2">
-                    <AiOutlineContacts size={18} />
-                    Contact
-                  </div>
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900">
-                  <div className="flex items-center gap-2">
-                    <FaUserTie size={16} />
-                    Role
-                  </div>
-                </th>
-                <th className="text-right px-6 py-4 text-sm font-semibold text-gray-900">
-                  <div className="flex justify-end gap-2 items-center">
-                    <MdOutlinePendingActions size={16} />
-                    Actions
-                  </div>
-                </th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-200">
-              {filteredUsers.map((user) => (
-                <tr
-                  key={user.id}
-                  className="hover:bg-gray-50 transition-colors"
-                >
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                        <span className="text-white font-semibold text-sm">
-                          {user.name
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="font-semibold text-gray-900">
-                          {user.name}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          ID: {user.id}
-                        </div>
-                      </div>
+      {loading ? (
+        <FiLoader className="animate-spin w-8 h-8 text-gray-400 mx-auto my-20" />
+      ) : (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-100 border-b border-gray-200">
+                <tr>
+                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900">
+                    <div className="flex items-center gap-2">
+                      <AiOutlineUser size={16} />
+                      Doctor
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-sm text-gray-900">
-                        <AiOutlineMail className="text-gray-400" />
-                        {user.email}
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-gray-500">
-                        <BiPhone className="text-gray-400" />
-                        {user.phone}
-                      </div>
+                  </th>
+                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900">
+                    <div className="flex items-center gap-2">
+                      <FiBriefcase size={16} />
+                      Service
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span
-                      className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                        user.role === "Admin"
-                          ? "bg-purple-100 text-purple-800"
-                          : user.role === "Manager"
-                          ? "bg-blue-100 text-blue-800"
-                          : "bg-gray-100 text-gray-800"
-                      }`}
-                    >
-                      {user.role}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => openModal(user)}
-                        className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
-                        title="Edit"
-                      >
-                        <BiPencil />
-                      </button>
-                      <button
-                        onClick={() => deleteUser(user.id)}
-                        className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-                        title="Delete"
-                      >
-                        <BiTrash />
-                      </button>
+                  </th>
+                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900">
+                    <div className="flex items-center gap-2">
+                      <AiOutlineContacts size={18} />
+                      Contact
                     </div>
-                  </td>
+                  </th>
+                  <th className="text-left px-6 py-4 text-sm font-semibold text-gray-900">
+                    <div className="flex items-center gap-2">
+                      <FaUserTie size={16} />
+                      Role
+                    </div>
+                  </th>
+                  <th className="text-right px-6 py-4 text-sm font-semibold text-gray-900">
+                    <div className="flex justify-end gap-2 items-center">
+                      <MdOutlinePendingActions size={16} />
+                      Actions
+                    </div>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
 
-        {filteredUsers.length === 0 && (
-          <div className="flex justify-center items-center gap-2 py-12">
-            <AiOutlineUser className="mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-500">No users found</p>
+              <tbody className="divide-y divide-gray-200">
+                {filteredUsers.map((user) => (
+                  <tr
+                    key={user.id}
+                    className="hover:bg-gray-50 transition-colors"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                          <span className="text-white font-semibold text-sm">
+                            {user.name
+                              .split(" ")
+                              .map((n) => n[0])
+                              .join("")}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="font-semibold text-gray-900">
+                            {user.name}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            ID: {user.id}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {" "}
+                      <div className="font-medium text-gray-900 text-xs text-start">
+                        {user?.service?.name}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-sm text-gray-900">
+                          <AiOutlineMail className="text-gray-400" />
+                          {user.email}
+                        </div>
+                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <BiPhone className="text-gray-400" />
+                          {user.phone}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
+                          user.role === "admin"
+                            ? "bg-purple-100 text-purple-800"
+                            : user.role === "employee"
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-gray-100 text-gray-800"
+                        }`}
+                      >
+                        {user.role}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => openModal(user)}
+                          className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                          title="Edit"
+                        >
+                          <BiPencil />
+                        </button>
+                        <button
+                          onClick={() => deleteUser(user.id)}
+                          className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
+                          title="Delete"
+                        >
+                          <BiTrash />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </div>
+
+          {filteredUsers.length === 0 && (
+            <div className="flex flex-col justify-center items-center py-12">
+              <AiOutlineUser className="text-gray-400 " />
+              <p className="text-gray-500">No users found</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Modal */}
       {showModal && (
@@ -307,6 +343,9 @@ export default function CreateUser() {
                     className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter full name"
                   />
+                  {error && error.name && (
+                    <p className="text-red-600">{error.name}</p>
+                  )}
                 </div>
 
                 <div>
@@ -323,25 +362,34 @@ export default function CreateUser() {
                     className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter email address"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={formData.phone}
-                    onChange={(e) =>
-                      setFormData({ ...formData, phone: e.target.value })
-                    }
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Enter phone number"
-                  />
+                  {error && error.email && (
+                    <p className="text-red-600">{error.email}</p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Select Service
+                    </label>
+                    <select
+                      value={formData.service_id}
+                      onChange={(e) =>
+                        setFormData({ ...formData, service_id: e.target.value })
+                      }
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="">Select</option>
+                      {services.map((service) => (
+                        <option key={service.id} value={service.id}>
+                          {service.name}
+                        </option>
+                      ))}
+                    </select>
+                    {error && error.service_id && (
+                      <p className="text-red-600">{error.service_id}</p>
+                    )}
+                  </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Role
@@ -377,9 +425,19 @@ export default function CreateUser() {
                     e.preventDefault();
                     handleSubmit(e);
                   }}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex-1 flex justify-center items-center  px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 >
-                  {editingUser ? "Update" : "Create"} User
+                  {editingUser ? (
+                    updateLoading ? (
+                      <FiLoader className="animate-spin text-gray-400 " />
+                    ) : (
+                      "Update User"
+                    )
+                  ) : createLoading ? (
+                    <FiLoader className="animate-spin text-gray-400 " />
+                  ) : (
+                    "Create User"
+                  )}
                 </button>
               </div>
             </div>

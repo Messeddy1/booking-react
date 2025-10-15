@@ -4,9 +4,11 @@ import { DoctorSelection } from "../components/DoctorSelection";
 import { DateTimeSelection } from "../components/DateTimeSelection";
 import { UserInformation } from "../components/UserInformation";
 import { StepIndicator } from "../components/StepIndicator";
+import { useApi } from "../context/UseApi";
 
 export default function Appointements() {
   const [currentStep, setCurrentStep] = useState(1);
+  const { create, createLoading, error } = useApi();
 
   // State واحد فقط للdata اللي غادي نرسلوها للback-end
   const [bookingData, setBookingData] = useState({
@@ -63,8 +65,24 @@ export default function Appointements() {
     if (currentStep < 4) {
       setCurrentStep(currentStep + 1);
     } else {
-      // هنا نرسل البيانات للback-end
-      handleSubmitBooking();
+      // modal to show all info for booking confirmation
+      const modalContent = `
+        <h2>تأكيد الحجز</h2>
+        <p><strong>الخدمة:</strong> ${displayData.service.name}</p>
+        <p><strong>السعر:</strong> ${displayData.service.price}</p>
+        <p><strong>الطبيب:</strong> ${displayData.doctor.name}</p>
+        <p><strong>التاريخ والوقت:</strong> ${displayData.dateTime.date} ${displayData.dateTime.time}</p>
+        <p><strong>معلومات المستخدم:</strong></p>
+        <ul>
+          <li>الاسم: ${displayData.userInfo.firstName} ${displayData.userInfo.lastName}</li>
+          <li>البريد الإلكتروني: ${displayData.userInfo.email}</li>
+          <li>رقم الهاتف: ${displayData.userInfo.phone}</li>
+        </ul>
+      `;
+      const confirmed = window.confirm(modalContent.replace(/<[^>]+>/g, ""));
+      if (confirmed) {
+        handleSubmitBooking();
+      }
     }
   };
 
@@ -111,19 +129,45 @@ export default function Appointements() {
   // Function لإرسال البيانات للback-end
   const handleSubmitBooking = async () => {
     try {
-      console.log("Sending to backend:", bookingData);
-      // هنا نرسل البيانات للback-end
-      // const response = await fetch('/api/booking', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify(bookingData)
-      // });
-
-      // أظهر pop-up للتأكيد
-      alert("تم حجز الموعد بنجاح!");
+      console.log("Submitting booking:", bookingData);
+      const Fordata = new FormData();
+      Fordata.append("employee_id", bookingData.doctor_id);
+      Fordata.append("service_id", bookingData.service_id);
+      Fordata.append("appointement_date", bookingData.dateTime.date);
+      Fordata.append("appointement_time", bookingData.dateTime.time);
+      Fordata.append(
+        "name",
+        `${bookingData.userInfo.firstName} ${bookingData.userInfo.lastName}`
+      );
+      Fordata.append("email", bookingData.userInfo.email);
+      Fordata.append("phone", bookingData.userInfo.phone);
+      Fordata.append("status", "pending");
+      const response = await create("appointements", Fordata);
+      if (response) {
+        alert(response?.message || "تم الحجز بنجاح!");
+        // Reset all data and go back to step 1
+        setBookingData({
+          service_id: "",
+          doctor_id: "",
+          dateTime: { date: "", time: "" },
+          userInfo: { firstName: "", lastName: "", email: "", phone: "" },
+        });
+        setDisplayData({
+          service: null,
+          doctor: null,
+          dateTime: { date: "", time: "" },
+          userInfo: { firstName: "", lastName: "", email: "", phone: "" },
+        });
+        setCurrentStep(1);
+        return;
+      }
+      if (error) {
+        alert("حدث خطأ أثناء الحجز. يرجى المحاولة مرة أخرى.",error.message);
+        return;
+      }
     } catch (error) {
       console.error("Error submitting booking:", error);
-      alert("حدث خطأ أثناء الحجز. يرجى المحاولة مرة أخرى.");
+      alert("حدث خطأ أثناء الحجز. يرجى المحاولة مرة أخرى.",error.message);
     }
   };
 
@@ -151,6 +195,7 @@ export default function Appointements() {
       case 3:
         return (
           <DateTimeSelection
+            selectedDoctor={bookingData.doctor_id}
             selectedDateTime={bookingData.dateTime}
             onDateTimeSelect={(dateTimeData, displayDateTime) => {
               updateBookingData("dateTime", dateTimeData, displayDateTime);
@@ -198,10 +243,14 @@ export default function Appointements() {
 
               <button
                 onClick={nextStep}
-                disabled={!canProceed()}
+                disabled={!canProceed() || createLoading}
                 className="min-w-[120px] h-10 px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {currentStep === 4 ? "تأكيد الحجز" : "التالي"}
+                {currentStep === 4
+                  ? createLoading
+                    ? "جاري الحجز..."
+                    : "تأكيد الحجز"
+                  : "التالي"}
               </button>
             </div>
           </div>

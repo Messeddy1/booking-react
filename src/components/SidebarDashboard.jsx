@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FiUser,
   FiBriefcase,
@@ -10,15 +10,30 @@ import {
   FiX,
   FiChevronRight,
 } from "react-icons/fi";
-import { Outlet, NavLink } from "react-router-dom";
+import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { useApi } from "../context/UseApi";
 
 export default function SidebarDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
+  const { Logout, token, setToken, getAll } = useApi();
+  const [user, setUser] = useState(null);
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
-
+  const navigate = useNavigate();
+  useEffect(() => {
+    const fetch = async () => {
+      if (token) {
+        const resp = await getAll("user", token);
+        if (resp) {
+          setUser(resp);
+        }
+      } else {
+        navigate("/login");
+      }
+    };
+    fetch();
+  }, []);
   const navigationItems = [
     // {
     //   name: "Profile",
@@ -32,27 +47,46 @@ export default function SidebarDashboard() {
       to: ".",
       end: true,
       description: "View appointments",
+      is_admin: false,
     },
     {
       name: "Hours of Work",
       icon: FiClock,
       to: "schedule",
       description: "Set your availability",
+      is_admin: false,
     },
     {
       name: "Services",
       icon: FiBriefcase,
       to: "services",
       description: "View available services",
+      is_admin: true,
     },
     {
       name: "Create User",
       icon: FiUserPlus,
       to: "add-user",
       description: "Add new team member",
+      is_admin: true,
     },
   ];
-
+  const handleClick = async (e) => {
+    e.preventDefault();
+    try {
+      if (!token) {
+        navigate("/login");
+      }
+      const resp = await Logout("logout", token);
+      if (resp) {
+        alert(resp.message);
+        navigate("/");
+        setToken(null);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       {/* Backdrop for mobile */}
@@ -91,48 +125,52 @@ export default function SidebarDashboard() {
 
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-            {navigationItems.map((item) => {
-              const IconComponent = item.icon;
-              return (
-                <NavLink
-                  key={item.name}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `w-full flex items-center gap-4 rounded-xl px-3 py-2 text-left transition-all duration-200 
-                    ${
-                      isActive
-                        ? "bg-blue-100 text-blue-600 font-semibold "
-                        : "text-slate-700 hover:bg-gradient-to-r hover:bg-blue-100 hover:shadow-sm"
-                    }
-                  t`
-                  }
-                >
-                  <div
+            {navigationItems
+              .filter((item) => {
+                if (item.is_admin && user?.role !== "admin") return false;
+                return true;
+              })
+              .map((item) => {
+                const IconComponent = item.icon;
+                return (
+                  <NavLink
+                    key={item.name}
+                    to={item.to}
+                    end={item.end}
                     className={({ isActive }) =>
-                      `flex-shrink-0 p-2 rounded-lg transition-all duration-200 
-                      ${
-                        isActive
-                          ? "bg-blue-200 text-blue-600"
-                          : "bg-slate-100 group-hover:bg-blue-100 group-hover:text-blue-600"
-                      }`
+                      `w-full flex items-center gap-4 rounded-xl px-3 py-2 text-left transition-all duration-200 
+            ${
+              isActive
+                ? "bg-blue-100 text-blue-600 font-semibold"
+                : "text-slate-700 hover:bg-gradient-to-r hover:bg-blue-100 hover:shadow-sm"
+            }`
                     }
                   >
-                    <IconComponent size={20} />
-                  </div>
-                  <div className="lg:opacity-0 lg:group-hover:opacity-100 transition-all duration-300 flex-1 min-w-0">
-                    <div className="truncate">{item.name}</div>
-                    <div className="text-sm text-slate-500 truncate">
-                      {item.description}
+                    <div
+                      className={({ isActive }) =>
+                        `flex-shrink-0 p-2 rounded-lg transition-all duration-200 
+              ${
+                isActive
+                  ? "bg-blue-200 text-blue-600"
+                  : "bg-slate-100 group-hover:bg-blue-100 group-hover:text-blue-600"
+              }`
+                      }
+                    >
+                      <IconComponent size={20} />
                     </div>
-                  </div>
-                  <FiChevronRight
-                    size={16}
-                    className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100"
-                  />
-                </NavLink>
-              );
-            })}
+                    <div className="lg:opacity-0 lg:group-hover:opacity-100 transition-all duration-300 flex-1 min-w-0">
+                      <div className="truncate">{item.name}</div>
+                      <div className="text-sm text-slate-500 truncate">
+                        {item.description}
+                      </div>
+                    </div>
+                    <FiChevronRight
+                      size={16}
+                      className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100"
+                    />
+                  </NavLink>
+                );
+              })}
           </nav>
 
           {/* User */}
@@ -141,29 +179,38 @@ export default function SidebarDashboard() {
             to={"profile"}
           >
             <div className="flex-1 flex px-2 py-2 items-center gap-3 rounded-xl hover:bg-slate-100 cursor-pointer lg:justify-center group-hover:lg:justify-start">
-              <div className="w-10 h-10   bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-semibold text-sm">JD</span>
+              <div className="w-10 h-10  bg-green-500 rounded-full flex items-center justify-center">
+                <span className="text-white uppercase font-semibold text-sm">
+                  {" "}
+                  {user?.name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")}
+                </span>
               </div>
               <div className="lg:opacity-0 lg:group-hover:opacity-100 transition-all duration-300 flex-1 min-w-0">
                 <div className="font-semibold text-slate-900 text-sm truncate">
-                  John Doe
+                  {user?.name}
                 </div>
                 <div className="text-xs text-slate-500 truncate">
-                  john@acme.co
+                  {user?.email}
                 </div>
               </div>
             </div>
           </NavLink>
 
           {/* Logout */}
-          <div className="flex p-2 ">
-            <button className="flex-1 w-full flex items-center gap-4 rounded-xl px-4 py-3 text-slate-600 hover:bg-red-50 hover:text-red-600 transition-all duration-200 active:scale-[0.98] lg:justify-center group-hover:lg:justify-start">
+          <form onSubmit={handleClick} className="flex p-2 ">
+            <button
+              type="submit"
+              className="flex-1 w-full flex items-center gap-4 rounded-xl px-4 py-3 text-slate-600 hover:bg-red-50 hover:text-red-600 transition-all duration-200 active:scale-[0.98] lg:justify-center group-hover:lg:justify-start"
+            >
               <FiLogOut size={20} />
               <span className="lg:opacity-0  py-1 lg:group-hover:opacity-100 transition-all duration-300 font-medium">
                 Logout
               </span>
             </button>
-          </div>
+          </form>
         </div>
       </aside>
 

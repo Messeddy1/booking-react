@@ -17,6 +17,9 @@ export const UserInformation = ({
   const [errors, setErrors] = useState({});
 
   const handleInputChange = (field, value) => {
+       if (value.trim() !== "") {
+         setErrors((prev) => ({ ...prev, [field]: false }));
+       }
     const updatedUserInfo = {
       ...userInfo,
       [field]: value,
@@ -48,7 +51,10 @@ export const UserInformation = ({
   };
 
   useEffect(() => {
-    validateFields();
+    if (userInfo.firstName || userInfo.lastName || userInfo.email || userInfo.phone) {
+      validateFields();
+    }
+    
   }, [userInfo]);
 
   // Helper function للحصول على أيقونة الخدمة
@@ -213,6 +219,9 @@ export const UserInformation = ({
                 {/* Service */}
                 {bookingSummary?.service && (
                   <div className="p-4 bg-white rounded-lg border border-gray-200">
+                    <h2 className="text-lg font-semibold text-gray-800">
+                      الخدمة المختارة
+                    </h2>
                     <div className="flex items-start space-x-3">
                       <div className="p-2 bg-blue-100 rounded-lg">
                         <FiHeart className="h-5 w-5 text-blue-600" />
@@ -222,8 +231,7 @@ export const UserInformation = ({
                           {bookingSummary.service.name}
                         </h4>
                         <p className="text-sm text-gray-500 mt-1">
-                          {bookingSummary.service.duration} •{" "}
-                          {bookingSummary.service.price}
+                          السعر: {bookingSummary.service.price} MAD
                         </p>
                       </div>
                     </div>
@@ -233,6 +241,9 @@ export const UserInformation = ({
                 {/* Doctor */}
                 {bookingSummary?.doctor && (
                   <div className="p-4 bg-white rounded-lg border border-gray-200">
+                    <h2 className="text-lg font-semibold text-gray-800">
+                      الطبيب المختار
+                    </h2>
                     <div className="flex items-start space-x-3">
                       <div className="p-2 bg-green-100 rounded-lg">
                         <FiUser className="h-5 w-5 text-green-600" />
@@ -241,9 +252,7 @@ export const UserInformation = ({
                         <h4 className="font-medium text-gray-900">
                           {bookingSummary.doctor.name}
                         </h4>
-                        <p className="text-sm text-gray-500 mt-1">
-                          {bookingSummary.doctor.specialty}
-                        </p>
+                        
                       </div>
                     </div>
                   </div>
@@ -261,7 +270,8 @@ export const UserInformation = ({
                           التاريخ والوقت
                         </h4>
                         <p className="text-sm text-gray-500 mt-1">
-                          {bookingSummary.dateTime.fullDateTime}
+                          {bookingSummary.dateTime.date} في{" "}
+                          {bookingSummary.dateTime.time}
                         </p>
                       </div>
                     </div>
