@@ -20,6 +20,8 @@ export default function App() {
       const resp = await getAll("user", token);
       if (resp) {
         setUser(resp);
+        console.log(resp);
+        
       }
     };
     fetch();

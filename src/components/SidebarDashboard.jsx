@@ -82,6 +82,7 @@ export default function SidebarDashboard() {
         alert(resp.message);
         navigate("/");
         setToken(null);
+        localStorage.removeItem("token");
       }
     } catch (error) {
       console.error(error);
