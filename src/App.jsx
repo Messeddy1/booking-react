@@ -1,8 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import Appointements from "./Pages/Appointements";
+import Appointements from "./pages/Appointements";
 import SidebarDashboard from "./components/SidebarDashboard";
-import Services from "./Pages/Services";
-import CreateUser from "./Pages/CreateUser";
+import Services from "./pages/Services";
+import CreateUser from "./pages/CreateUser";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useEffect, useState } from "react";
